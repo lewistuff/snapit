@@ -14,7 +14,8 @@ use objc2::{AnyThread, DefinedClass, MainThreadMarker, MainThreadOnly, define_cl
 use objc2_app_kit::{
     NSBackingStoreType, NSBezierPath, NSColor, NSCursor, NSEvent, NSFont, NSFontAttributeName,
     NSForegroundColorAttributeName, NSPanel, NSScreen, NSScreenSaverWindowLevel, NSStringDrawing,
-    NSTrackingArea, NSTrackingAreaOptions, NSView, NSWindowCollectionBehavior, NSWindowStyleMask, NSWindingRule,
+    NSTrackingArea, NSTrackingAreaOptions, NSView, NSWindowAnimationBehavior, NSWindowCollectionBehavior,
+    NSWindowStyleMask, NSWindingRule,
 };
 use objc2_core_foundation::CFArray;
 use objc2_core_graphics::{CGWindowListCopyWindowInfo, CGWindowListOption, kCGNullWindowID};
@@ -391,6 +392,11 @@ pub fn begin(mtm: MainThreadMarker, mode: Mode, done: Done) {
         panel.setOpaque(false);
         panel.setBackgroundColor(Some(&NSColor::clearColor()));
         panel.setHasShadow(false);
+        // The capture starts as soon as the panels are ordered out. An animated
+        // close would still be on screen then, drawn by the window server and
+        // so not excluded with snapit's windows: the dimming and the selection
+        // border would end up inside the image.
+        panel.setAnimationBehavior(NSWindowAnimationBehavior::None);
         panel.setHidesOnDeactivate(false);
         panel.setAcceptsMouseMovedEvents(true);
         let view = OverlayView::new(
@@ -435,6 +441,7 @@ pub fn begin(mtm: MainThreadMarker, mode: Mode, done: Done) {
 fn close_panels(s: &mut Session) {
     let panels = std::mem::take(&mut s.panels);
     for (panel, _) in &panels {
+        panel.setAlphaValue(0.0);
         panel.orderOut(None);
     }
     // Usually called from one of these views' own mouse handlers: release
