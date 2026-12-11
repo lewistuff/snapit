@@ -165,6 +165,8 @@ impl App {
 
 enum Hot {
     Ignore,
+    /// An editor is open, perhaps buried behind other apps: show it.
+    ShowEditor(Editor),
     NeedPermission,
     Go,
 }
@@ -173,7 +175,9 @@ fn on_hotkey(id: u32) {
     let Some(&action) = Action::ALL.get((id as usize).wrapping_sub(1)) else { return };
     let r = with(|a| {
         if a.busy != Busy::Idle {
-            return (Hot::Ignore, a.mtm);
+            // snapit has no Dock icon, so a buried editor is hard to find again.
+            let hot = a.editor.as_ref().map_or(Hot::Ignore, |es| Hot::ShowEditor(es.ui.clone()));
+            return (hot, a.mtm);
         }
         if !capture::has_permission() {
             return (Hot::NeedPermission, a.mtm);
@@ -183,6 +187,7 @@ fn on_hotkey(id: u32) {
     });
     match r {
         None | Some((Hot::Ignore, _)) => beep(),
+        Some((Hot::ShowEditor(ui), _)) => ui.front(),
         Some((Hot::NeedPermission, mtm)) => onboarding(mtm, true),
         Some((Hot::Go, mtm)) => {
             let mode = if action.window() { Mode::Window } else { Mode::Region };

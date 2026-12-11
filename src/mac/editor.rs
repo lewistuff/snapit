@@ -588,6 +588,14 @@ impl Editor {
         self.window.makeFirstResponder(Some(&field));
     }
 
+    /// Brings the editor back in front of other apps' windows.
+    pub fn front(&self) {
+        activate(MainThreadMarker::from(&*self.canvas));
+        self.window.makeKeyAndOrderFront(None);
+        // As in `open`: macOS can refuse the activation.
+        self.window.orderFrontRegardless();
+    }
+
     pub fn close(&self) {
         self.window.close();
     }
