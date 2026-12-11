@@ -539,6 +539,10 @@ pub fn open(mtm: MainThreadMarker, img: &Image, scale: f64) -> Editor {
     window.center();
     activate(mtm);
     window.makeKeyAndOrderFront(None);
+    // macOS can refuse the activation (it does while another app holds Secure
+    // Input, e.g. at a password prompt), which would leave the editor open
+    // behind the frontmost app's windows. Bring it forward regardless.
+    window.orderFrontRegardless();
     window.makeFirstResponder(Some(&canvas));
     Editor { window, canvas }
 }
